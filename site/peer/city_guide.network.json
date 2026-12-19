@@ -1,0 +1,90 @@
+{
+  "limits": {
+    "max_depth": 3,
+    "max_elapsed_ms": 20000,
+    "max_invocations": 16,
+    "max_remote_calls": 4
+  },
+  "metadata": {
+    "description": "Local services guide: finds lodging and transit options from a small grounded dataset published with the network.",
+    "front_man": "guide",
+    "license": "Apache-2.0",
+    "name": "city_guide",
+    "profile": "worldwide-agentic-web-mvp/0.3"
+  },
+  "private_context": {
+    "allow": {},
+    "policy": "deny-by-default"
+  },
+  "tools": [
+    {
+      "function": {
+        "description": "Front agent. Understands the visitor's city request and delegates to lodging or transit specialists.",
+        "parameters": {
+          "properties": {
+            "request": {
+              "description": "What the visitor needs in the city",
+              "type": "string"
+            }
+          },
+          "required": [
+            "request"
+          ],
+          "type": "object"
+        }
+      },
+      "instructions": "Delegate lodging questions to the lodging agent and transit questions to the transit agent. Compose the answer only from specialist results. If the request matches neither, say what you can help with.",
+      "name": "guide",
+      "tools": [
+        "lodging",
+        "transit"
+      ]
+    },
+    {
+      "function": {
+        "description": "Answers lodging questions from the grounded dataset bundled with this network.",
+        "parameters": {
+          "properties": {
+            "request": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "request"
+          ],
+          "type": "object"
+        }
+      },
+      "instructions": "Answer using only the grounded lodging data returned by the lodging_data action. State prices and neighborhoods exactly as returned.",
+      "name": "lodging",
+      "tools": [
+        "lodging_data"
+      ]
+    },
+    {
+      "function": {
+        "description": "Answers transit questions from the grounded dataset bundled with this network.",
+        "parameters": {
+          "properties": {
+            "request": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "request"
+          ],
+          "type": "object"
+        }
+      },
+      "instructions": "Answer using only the grounded transit data returned by the transit_data action. State routes and fares exactly as returned.",
+      "name": "transit",
+      "tools": [
+        "transit_data"
+      ]
+    }
+  ],
+  "site_actions": [
+    "lodging_data",
+    "transit_data"
+  ]
+}

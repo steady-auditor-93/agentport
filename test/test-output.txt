@@ -1,0 +1,37 @@
+PASS manifest valid 
+PASS network valid []
+PASS invalid network rejected 
+PASS self-audit runs end-to-end invocations=3
+--- audit excerpt ---
+Audit complete. Findings below come only from checks executed in this run.
+
+## manifest_inspector
+Manifest at http://local/agent-manifest.json — VALID.
+- network "portability_auditor", front agent "auditor", definition ./portability_auditor.network.json
+- default router: local-deterministic / agentport-local-planner/1.0
+- BYOK offered: yes
+- peer policy: consent-required
+
+## network_validator
+Network "portability_auditor" (4 agents: auditor, manifest_inspector, network_validator, trust_reviewer) — VALID.
+No errors or warnings: names unique, references resolvable, front agent valid, schemas pre
+PASS trust checks all pass 
+PASS peer composition works 
+PASS private context filtered at peer 
+PASS conformance checklist passes 12/12
+PASS Manifest published and valid
+PASS Network definition valid (data-only, resolvable references)
+PASS At least two agents published
+PASS Front agent resolves
+PASS Default router metadata published
+PASS Peer policy published
+PASS links.json peer map published
+PASS Invalid network rejected
+PASS Private context filtered by allowlist
+PASS Denied origin blocked
+PASS Exact-name peer resolution
+PASS BYOK key sent only to selected router
+PASS denied origin blocked 
+PASS cycle stopped with visible error 
+
+TOTAL: 10 passed, 0 failed

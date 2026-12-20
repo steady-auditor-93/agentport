@@ -1,0 +1,131 @@
+{
+  "limits": {
+    "max_depth": 4,
+    "max_elapsed_ms": 30000,
+    "max_invocations": 24,
+    "max_remote_calls": 8
+  },
+  "metadata": {
+    "description": "Audits agent sites for conformance with the Worldwide Agentic Web MVP Profile 0.3: inspects manifests, validates portable network definitions, and reviews trust boundaries (consent, private-context filtering, BYOK isolation).",
+    "front_man": "auditor",
+    "license": "Apache-2.0",
+    "name": "portability_auditor",
+    "profile": "worldwide-agentic-web-mvp/0.3"
+  },
+  "private_context": {
+    "allow": {
+      "city_guide": [
+        "visitor_locale"
+      ],
+      "portability_auditor": [
+        "visitor_locale"
+      ]
+    },
+    "policy": "deny-by-default"
+  },
+  "tools": [
+    {
+      "function": {
+        "description": "Front agent. Understands what the visitor wants checked about an agent site and delegates to specialist agents, then composes a grounded audit report.",
+        "parameters": {
+          "properties": {
+            "request": {
+              "description": "What to audit or explain",
+              "type": "string"
+            },
+            "site_url": {
+              "description": "Optional agent-site base URL or peer-network URL to audit",
+              "type": "string"
+            }
+          },
+          "required": [
+            "request"
+          ],
+          "type": "object"
+        }
+      },
+      "instructions": "You are the front agent of a portability auditor for the open agentic web. Delegate manifest questions to manifest_inspector, network-definition questions to network_validator, and trust/consent/BYOK questions to trust_reviewer. Compose the final answer only from specialist results and tool outputs. Never invent findings: if a check was not run, say so.",
+      "name": "auditor",
+      "tools": [
+        "manifest_inspector",
+        "network_validator",
+        "trust_reviewer"
+      ]
+    },
+    {
+      "function": {
+        "description": "Fetches and inspects an agent-manifest.json: lists published networks, front agents, router metadata, and peer policy.",
+        "parameters": {
+          "properties": {
+            "site_url": {
+              "description": "Agent-site base URL or peer-network URL",
+              "type": "string"
+            }
+          },
+          "required": [
+            "site_url"
+          ],
+          "type": "object"
+        }
+      },
+      "instructions": "Fetch the site's agent-manifest.json with the fetch_manifest action. Report each network's name, front_man, and definition location, the published default router metadata, and the peer policy. Flag missing required fields (name, front_man, hocon) as conformance failures.",
+      "name": "manifest_inspector",
+      "tools": [
+        "fetch_manifest"
+      ]
+    },
+    {
+      "function": {
+        "description": "Validates a portable network definition against the MVP profile: unique agent names, resolvable references, valid front agent, invocation schemas, data-only content.",
+        "parameters": {
+          "properties": {
+            "network_name": {
+              "description": "Optional exact network name to validate",
+              "type": "string"
+            },
+            "site_url": {
+              "description": "Agent-site base URL or peer-network URL",
+              "type": "string"
+            }
+          },
+          "required": [
+            "site_url"
+          ],
+          "type": "object"
+        }
+      },
+      "instructions": "Run the validate_network action on the resolved network definition. Report every validation error and warning verbatim from the tool result, grouped by severity. Do not soften errors into passes.",
+      "name": "network_validator",
+      "tools": [
+        "validate_network",
+        "run_conformance"
+      ]
+    },
+    {
+      "function": {
+        "description": "Reviews trust boundaries: consent before third-party contact, private-context (sly_data) deny-by-default filtering, BYOK credential isolation, and execution budgets.",
+        "parameters": {
+          "properties": {
+            "focus": {
+              "description": "Optional focus: consent, private-context, byok, or budgets",
+              "type": "string"
+            }
+          },
+          "type": "object"
+        }
+      },
+      "instructions": "Run the trust self-tests with the run_trust_checks action and explain each result: consent gating, private-context filtering, BYOK key isolation, and budget enforcement. Ground every claim in a self-test outcome.",
+      "name": "trust_reviewer",
+      "tools": [
+        "run_trust_checks"
+      ]
+    }
+  ],
+  "site_actions": [
+    "fetch_manifest",
+    "validate_network",
+    "run_conformance",
+    "run_trust_checks",
+    "save_report"
+  ]
+}

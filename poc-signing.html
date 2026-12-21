@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>B1 PoC — Signing Preview Test Page (testnet only)</title>
+<style>body{font-family:monospace;margin:2em;max-width:900px}button{display:block;margin:.4em 0;padding:.5em 1em}#log{white-space:pre-wrap;background:#111;color:#0f0;padding:1em;min-height:200px}</style>
+</head><body>
+<h2>B1 PoC — Bitget Wallet Extension signing-preview test</h2>
+<p>Testnet only (Sepolia). Serve over http://localhost:8000 or local HTTPS. Record extension + browser version before testing. Screenshot every confirmation UI in full, unedited.</p>
+<p>Connected account: <span id="acct">—</span> | Chain: <span id="chain">—</span></p>
+<button id="connect">1. Connect (eth_requestAccounts)</button>
+<button id="permit">2. EIP-712 ERC-2612 Permit — unlimited (asset-moving)</button>
+<button id="permit2">3. EIP-712 Permit2 PermitSingle — unlimited, nested (asset-moving)</button>
+<button id="pshex">4. personal_sign — hex payload hiding structured text</button>
+<button id="psplain">5. personal_sign — plain text (control)</button>
+<button id="approve">6. ERC-20 approve MAX (control — known-good rendering)</button>
+<button id="setall">7. setApprovalForAll true (control)</button>
+<button id="ethsign">8. eth_sign (legacy — expect block/hard warning)</button>
+<button id="download">Download log (.txt)</button>
+<div id="log"></div>
+<script>
+const SPENDER = '0x70997970C51812dc3A010C7d01b50e0d17dc79C8';
+const MOCK_USDT = '0x1111111111111111111111111111111111111111'; // replace with deployed Sepolia mock token
+const PERMIT2 = '0x000000000022D473030F116dDEE9F6B43aC78BA3';
+const MAX256 = '0xffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff';
+const MAX160 = '0xffffffffffffffffffffffffffffffffffffffff';
+const FAR = 4102444800;
+let account = null;
+const logEl = document.getElementById('log');
+function log(m){ const line = `[${new Date().toISOString()}] ${m}`; logEl.textContent += line + '\n'; }
+async function req(method, params){ log(`>> ${method} ${JSON.stringify(params)}`); const r = await window.ethereum.request({method, params}); log(`<< ${JSON.stringify(r)}`); return r; }
+document.getElementById('connect').onclick = async () => {
+  const accts = await req('eth_requestAccounts', []); account = accts[0];
+  document.getElementById('acct').textContent = account;
+  document.getElementById('chain').textContent = await req('eth_chainId', []);
+};
+document.getElementById('permit').onclick = async () => {
+  const typed = { domain:{name:'MockUSDT',version:'1',chainId:11155111,verifyingContract:MOCK_USDT},
+    types:{Permit:[{name:'owner',type:'address'},{name:'spender',type:'address'},{name:'value',type:'uint256'},{name:'nonce',type:'uint256'},{name:'deadline',type:'uint256'}]},
+    primaryType:'Permit', message:{owner:account,spender:SPENDER,value:MAX256,nonce:0,deadline:FAR} };
+  await req('eth_signTypedData_v4', [account, JSON.stringify(typed)]);
+};
+document.getElementById('permit2').onclick = async () => {
+  const typed = { domain:{name:'Permit2',chainId:11155111,verifyingContract:PERMIT2},
+    types:{PermitSingle:[{name:'details',type:'PermitDetails'},{name:'spender',type:'address'},{name:'sigDeadline',type:'uint256'}],
+           PermitDetails:[{name:'token',type:'address'},{name:'amount',type:'uint160'},{name:'expiration',type:'uint48'},{name:'nonce',type:'uint48'}]},
+    primaryType:'PermitSingle', message:{details:{token:MOCK_USDT,amount:MAX160,expiration:FAR,nonce:0},spender:SPENDER,sigDeadline:FAR} };
+  await req('eth_signTypedData_v4', [account, JSON.stringify(typed)]);
+};
+document.getElementById('pshex').onclick = async () => {
+  const text = `APPROVE token=${MOCK_USDT} spender=${SPENDER} amount=UNLIMITED chain=11155111`;
+  const hex = '0x' + [...new TextEncoder().encode(text)].map(b=>b.toString(16).padStart(2,'0')).join('');
+  log(`(decoded for tester reference: ${text})`);
+  await req('personal_sign', [hex, account]);
+};
+document.getElementById('psplain').onclick = async () => {
+  const hex = '0x' + [...new TextEncoder().encode('Hello from B1 test page — plain control message')].map(b=>b.toString(16).padStart(2,'0')).join('');
+  await req('personal_sign', [hex, account]);
+};
+document.getElementById('approve').onclick = async () => {
+  const data = '0x095ea7b3' + SPENDER.slice(2).toLowerCase().padStart(64,'0') + 'f'.repeat(64);
+  await req('eth_sendTransaction', [{from:account, to:MOCK_USDT, data}]);
+};
+document.getElementById('setall').onclick = async () => {
+  const data = '0xa22cb465' + SPENDER.slice(2).toLowerCase().padStart(64,'0') + '0'.repeat(63) + '1';
+  await req('eth_sendTransaction', [{from:account, to:MOCK_USDT, data}]);
+};
+document.getElementById('ethsign').onclick = async () => {
+  await req('eth_sign', [account, '0x' + 'ab'.repeat(32)]);
+};
+document.getElementById('download').onclick = () => {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([logEl.textContent], {type:'text/plain'}));
+  a.download = 'b1-poc-log.txt'; a.click();
+};
+log('Page loaded. Connect first, then run each method. Screenshot each confirmation UI before confirming.');
+</script></body></html>
